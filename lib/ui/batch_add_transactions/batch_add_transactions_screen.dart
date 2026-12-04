@@ -330,22 +330,19 @@ class _BatchAddTransactionsScreenState
         )
         .toList();
 
-    if (existingSales.length == 1) {
-      setState(() {
-        _rows[customer.id] = _Row.fromExisting(existingSales.first);
-        _dirty = true;
-      });
-      return;
-    }
-
-    if (existingSales.length > 1) {
+    if (existingSales.isNotEmpty) {
+      final single = existingSales.length == 1;
       final totalQty = existingSales.fold<int>(0, (sum, s) => sum + s.quantity);
       final choice = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(
-            '${customer.name} already has $totalQty unit(s) '
-            'across ${existingSales.length} transactions in this batch',
+            single
+                ? '${customer.name} already has $totalQty unit(s) '
+                      '(${existingSales.first.paid ? 'paid' : 'unpaid'}) '
+                      'in this batch'
+                : '${customer.name} already has $totalQty unit(s) '
+                      'across ${existingSales.length} transactions in this batch',
           ),
           content: const Text('What would you like to do?'),
           actions: [
@@ -358,13 +355,22 @@ class _BatchAddTransactionsScreenState
               child: const Text('Add another transaction'),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop('increase'),
-              child: const Text('Increase existing'),
+              onPressed: () =>
+                  Navigator.of(context).pop(single ? 'edit' : 'increase'),
+              child: Text(single ? 'Edit existing' : 'Increase existing'),
             ),
           ],
         ),
       );
       if (choice == null || choice == 'cancel') return;
+      if (choice == 'edit') {
+        if (!mounted) return;
+        setState(() {
+          _rows[customer.id] = _Row.fromExisting(existingSales.first);
+          _dirty = true;
+        });
+        return;
+      }
       if (choice == 'increase') {
         if (!mounted) return;
         await _increaseExisting(appState, customer.id);
@@ -436,10 +442,13 @@ class _BatchAddTransactionsScreenState
         saleDate: sale.saleDate,
         quantity: newQty,
         amount: newAmount,
+        discount: sale.discount,
         paid: sale.paid,
         datePaid: sale.datePaid,
+        paymentMethod: sale.paymentMethod,
         saleType: sale.saleType,
         notes: sale.notes,
+        isReservation: sale.isReservation,
         updatedAt: DateTime.now(),
       ),
     );

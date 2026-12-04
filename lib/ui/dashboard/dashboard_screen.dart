@@ -11,6 +11,8 @@ import '../../build_info.dart';
 import '../../celebration/celebration_controller.dart';
 import '../../models/batch.dart';
 import '../../models/customer.dart';
+import '../../models/product_reservation.dart';
+import '../../models/sale.dart';
 import '../../repository/bakery_repository.dart';
 import '../../utils/app_date_format.dart';
 import '../../utils/guarded_action.dart';
@@ -20,6 +22,7 @@ import '../batch_add_transactions/batch_add_transactions_screen.dart';
 import '../batches/batch_detail_screen.dart';
 import '../batches/batch_form_screen.dart';
 import '../batches/batches_list_screen.dart';
+import '../batches/reservations_screen.dart';
 import '../customers/customer_ledger_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../single_sale/single_sale_screen.dart';
@@ -87,6 +90,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           _QuickActions(),
+          _OpenReservations(appState: appState),
           _FavoritesInStock(appState: appState),
           const SizedBox(height: 16),
           _SectionTitle('Money'),
@@ -139,6 +143,168 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (shouldCelebrate && mounted) {
       context.read<CelebrationController>().celebrate();
     }
+  }
+}
+
+/// One row in [_OpenReservations]: either a ticked sale reservation or a
+/// public-page lead, normalised so they can be sorted together by age.
+class _OpenReservation {
+  final String title;
+  final String subtitle;
+  final DateTime since;
+  final bool isLead;
+  final VoidCallback onTap;
+  const _OpenReservation({
+    required this.title,
+    required this.subtitle,
+    required this.since,
+    required this.isLead,
+    required this.onTap,
+  });
+}
+
+/// Reminder card for reservations that haven't been fulfilled yet, so they
+/// can't be forgotten. Sale reservations stay here until "Reservation" is
+/// unticked on the transaction; leads stay until marked fulfilled/cancelled.
+class _OpenReservations extends StatelessWidget {
+  final AppState appState;
+  const _OpenReservations({required this.appState});
+
+  static const _maxShown = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <_OpenReservation>[];
+
+    for (final sale in appState.sales) {
+      if (!sale.isReservation ||
+          sale.isDeleted ||
+          sale.saleType != SaleType.customerSale) {
+        continue;
+      }
+      final batch = appState.batchById(sale.batchId);
+      // A locked batch can't be edited, so its reservation could never be
+      // cleared - don't nag about it.
+      if (batch == null || batch.locked) continue;
+      final product = appState.productById(batch.productId);
+      items.add(
+        _OpenReservation(
+          title:
+              appState.customerById(sale.customerId)?.name ??
+              'Unknown customer',
+          subtitle:
+              '${sale.quantity} x ${product?.title ?? 'Batch'} · '
+              'batch ${appDateFormat.format(batch.batchDate)}',
+          since: sale.saleDate,
+          isLead: false,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => BatchDetailScreen(
+                batchId: sale.batchId,
+                highlightSaleId: sale.id,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    for (final r in appState.productReservations) {
+      if (r.isDeleted ||
+          (r.status != ReservationStatus.pending &&
+              r.status != ReservationStatus.contacted)) {
+        continue;
+      }
+      items.add(
+        _OpenReservation(
+          title: r.customerName,
+          subtitle:
+              '${r.quantity} x ${r.productTitle} · request'
+              '${r.status == ReservationStatus.contacted ? ' (contacted)' : ''}',
+          since: r.createdAt,
+          isLead: true,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ReservationsScreen(highlightId: r.id),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (items.isEmpty) return const SizedBox.shrink();
+    items.sort((a, b) => a.since.compareTo(b.since));
+    final today = DateTime.now();
+    final scheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Row(
+                  children: [
+                    const Icon(Icons.bookmark_outline),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Open reservations (${items.length})',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ],
+                ),
+              ),
+              for (final item in items.take(_maxShown))
+                Builder(
+                  builder: (context) {
+                    final days = DateTime(today.year, today.month, today.day)
+                        .difference(
+                          DateTime(
+                            item.since.year,
+                            item.since.month,
+                            item.since.day,
+                          ),
+                        )
+                        .inDays;
+                    final color = days >= 7
+                        ? scheme.error
+                        : (days >= 3 ? Colors.orange.shade800 : null);
+                    return ListTile(
+                      dense: true,
+                      leading: Icon(
+                        item.isLead ? Icons.hourglass_empty : Icons.bookmark,
+                        color: color ?? scheme.primary,
+                      ),
+                      title: Text(item.title),
+                      subtitle: Text(item.subtitle),
+                      trailing: Text(
+                        days <= 0 ? 'today' : '${days}d',
+                        style: TextStyle(
+                          color: color,
+                          fontWeight: color == null ? null : FontWeight.bold,
+                        ),
+                      ),
+                      onTap: item.onTap,
+                    );
+                  },
+                ),
+              if (items.length > _maxShown)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Text(
+                    '+ ${items.length - _maxShown} more (oldest shown first)',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

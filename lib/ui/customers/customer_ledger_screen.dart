@@ -1849,6 +1849,7 @@ class _TransactionHistorySectionState
             datePaid: null,
             saleType: merge.saleType,
             notes: merge.notes,
+            isReservation: merge.isReservation || sale.isReservation,
             updatedAt: DateTime.now(),
           ),
         );
@@ -1874,6 +1875,7 @@ class _TransactionHistorySectionState
             paymentMethod: sale.paymentMethod,
             saleType: sale.saleType,
             notes: sale.notes,
+            isReservation: sale.isReservation,
             updatedAt: DateTime.now(),
           ),
         );

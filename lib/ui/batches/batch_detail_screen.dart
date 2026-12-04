@@ -20,7 +20,15 @@ final _currency = NumberFormat.currency(symbol: '₱', decimalDigits: 2);
 
 class BatchDetailScreen extends StatefulWidget {
   final int batchId;
-  const BatchDetailScreen({super.key, required this.batchId});
+
+  /// When set (e.g. from the dashboard's open-reservations card), this
+  /// transaction is scrolled into view and highlighted.
+  final int? highlightSaleId;
+  const BatchDetailScreen({
+    super.key,
+    required this.batchId,
+    this.highlightSaleId,
+  });
 
   @override
   State<BatchDetailScreen> createState() => _BatchDetailScreenState();
@@ -28,6 +36,24 @@ class BatchDetailScreen extends StatefulWidget {
 
 class _BatchDetailScreenState extends State<BatchDetailScreen> {
   bool _showCost = false;
+  final _highlightKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.highlightSaleId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _highlightKey.currentContext;
+        if (target != null) {
+          Scrollable.ensureVisible(
+            target,
+            duration: const Duration(milliseconds: 300),
+            alignment: 0.3,
+          );
+        }
+      });
+    }
+  }
 
   int get batchId => widget.batchId;
 
@@ -256,6 +282,10 @@ class _BatchDetailScreenState extends State<BatchDetailScreen> {
             ),
           for (final sale in sales)
             ListTile(
+              key: sale.id == widget.highlightSaleId ? _highlightKey : null,
+              tileColor: sale.id == widget.highlightSaleId
+                  ? Theme.of(context).colorScheme.primaryContainer
+                  : null,
               leading: sale.isReservation
                   ? Icon(
                       Icons.bookmark,
@@ -613,7 +643,9 @@ class _BatchDetailScreenState extends State<BatchDetailScreen> {
                 ),
               TextField(
                 controller: notesController,
-                decoration: const InputDecoration(labelText: 'Notes (optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Notes (optional)',
+                ),
               ),
             ],
           ),

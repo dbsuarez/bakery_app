@@ -13,7 +13,9 @@ import '../../utils/guarded_action.dart';
 /// and marks each one contacted/fulfilled/cancelled here, or converts it
 /// into a real sale manually once fulfilled.
 class ReservationsScreen extends StatelessWidget {
-  const ReservationsScreen({super.key});
+  /// Reservation to highlight when opened from the dashboard card.
+  final int? highlightId;
+  const ReservationsScreen({super.key, this.highlightId});
 
   @override
   Widget build(BuildContext context) {
@@ -38,8 +40,10 @@ class ReservationsScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: reservations.length,
               separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, index) =>
-                  _ReservationTile(reservation: reservations[index]),
+              itemBuilder: (context, index) => _ReservationTile(
+                reservation: reservations[index],
+                highlighted: reservations[index].id == highlightId,
+              ),
             ),
     );
   }
@@ -48,7 +52,9 @@ class ReservationsScreen extends StatelessWidget {
 class _ReservationTile extends StatelessWidget {
   final ProductReservation reservation;
 
-  const _ReservationTile({required this.reservation});
+  final bool highlighted;
+
+  const _ReservationTile({required this.reservation, this.highlighted = false});
 
   Color? _statusColor(BuildContext context, ReservationStatus status) {
     final scheme = Theme.of(context).colorScheme;
@@ -105,19 +111,17 @@ class _ReservationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = reservation.status;
     return ListTile(
+      tileColor: highlighted
+          ? Theme.of(context).colorScheme.primaryContainer
+          : null,
       leading: CircleAvatar(
-        backgroundColor: _statusColor(context, status)?.withValues(
-          alpha: 0.15,
-        ),
-        child: Icon(
-          switch (status) {
-            ReservationStatus.pending => Icons.hourglass_empty,
-            ReservationStatus.contacted => Icons.chat_bubble_outline,
-            ReservationStatus.fulfilled => Icons.check_circle_outline,
-            ReservationStatus.cancelled => Icons.cancel_outlined,
-          },
-          color: _statusColor(context, status),
-        ),
+        backgroundColor: _statusColor(context, status)?.withValues(alpha: 0.15),
+        child: Icon(switch (status) {
+          ReservationStatus.pending => Icons.hourglass_empty,
+          ReservationStatus.contacted => Icons.chat_bubble_outline,
+          ReservationStatus.fulfilled => Icons.check_circle_outline,
+          ReservationStatus.cancelled => Icons.cancel_outlined,
+        }, color: _statusColor(context, status)),
       ),
       title: Text(
         '${reservation.productTitle} · ${reservation.quantity} unit(s)',

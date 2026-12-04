@@ -359,22 +359,19 @@ class _BatchesListScreenState extends State<BatchesListScreen> {
       for (final f in BatchFilter.values)
         f: searched.where((b) => _matchesFilter(b, f)).length,
     };
-    final batches = searched
-        .where(_matches)
-        .where((batch) {
+    final batches =
+        searched.where(_matches).where((batch) {
           if (_filter != BatchFilter.personal || !_personalRemainingOnly) {
             return true;
           }
           return remainingQuantity(batch, appState.sales) > 0;
-        })
-        .toList()
-      ..sort((a, b) {
-        final dateCompare = b.batchDate.compareTo(a.batchDate);
-        if (dateCompare != 0) return dateCompare;
-        final aTitle = appState.productById(a.productId)?.title ?? '';
-        final bTitle = appState.productById(b.productId)?.title ?? '';
-        return aTitle.toLowerCase().compareTo(bTitle.toLowerCase());
-      });
+        }).toList()..sort((a, b) {
+          final dateCompare = b.batchDate.compareTo(a.batchDate);
+          if (dateCompare != 0) return dateCompare;
+          final aTitle = appState.productById(a.productId)?.title ?? '';
+          final bTitle = appState.productById(b.productId)?.title ?? '';
+          return aTitle.toLowerCase().compareTo(bTitle.toLowerCase());
+        });
     final fullBatchValue = sumMoney(batches.map((batch) => batch.totalValue));
     final totalToRemit = sumMoney(
       batches.map((batch) => batchRemittanceValue(batch, appState.sales)),
