@@ -1195,9 +1195,15 @@ class CustomerLedgerScreen extends StatelessWidget {
     if (paid) {
       final picked = await pickPaymentDateAndMethod(context);
       if (picked == null || !context.mounted) return;
+      final appState = context.read<AppState>();
       await runGuarded(
         context,
-        () => repo.markSalePaid(saleId, picked.$1, paymentMethod: picked.$2),
+        () => _withBatchesUnlocked(
+          repo,
+          appState,
+          appState.sales.where((s) => s.id == saleId).toList(),
+          () => repo.markSalePaid(saleId, picked.$1, paymentMethod: picked.$2),
+        ),
       );
     } else {
       final confirmed = await showDialog<bool>(
@@ -1332,19 +1338,26 @@ class CustomerLedgerScreen extends StatelessWidget {
       return;
     }
 
+    final repo = context.read<BakeryRepository>();
+    final appState = context.read<AppState>();
     await runGuarded(
       context,
-      () => context.read<BakeryRepository>().addSalePayment(
-        SalePayment(
-          id: 0,
-          saleId: sale.id,
-          amount: amount,
-          paymentDate: paymentDate,
-          paymentMethod: paymentMethod,
-          notes: notesController.text.trim().isEmpty
-              ? null
-              : notesController.text.trim(),
-          updatedAt: DateTime.now(),
+      () => _withBatchesUnlocked(
+        repo,
+        appState,
+        [sale],
+        () => repo.addSalePayment(
+          SalePayment(
+            id: 0,
+            saleId: sale.id,
+            amount: amount,
+            paymentDate: paymentDate,
+            paymentMethod: paymentMethod,
+            notes: notesController.text.trim().isEmpty
+                ? null
+                : notesController.text.trim(),
+            updatedAt: DateTime.now(),
+          ),
         ),
       ),
     );
@@ -1407,16 +1420,8 @@ class CustomerLedgerScreen extends StatelessWidget {
     if (confirmed != true || !context.mounted) return;
 
     final repo = context.read<BakeryRepository>();
-    final lockedBatchIds = <int>{
-      for (final sale in unpaid)
-        if (appState.batchById(sale.batchId)?.locked ?? false) sale.batchId,
-    };
-
     await runGuarded(context, () async {
-      for (final batchId in lockedBatchIds) {
-        await repo.unlockBatch(batchId);
-      }
-      try {
+      await _withBatchesUnlocked(repo, appState, unpaid, () async {
         for (final sale in unpaid) {
           await repo.markSalePaid(sale.id, picked.$1, paymentMethod: picked.$2);
         }
@@ -1427,11 +1432,7 @@ class CustomerLedgerScreen extends StatelessWidget {
             paymentMethod: picked.$2,
           );
         }
-      } finally {
-        for (final batchId in lockedBatchIds) {
-          await repo.lockBatch(batchId);
-        }
-      }
+      });
     });
   }
 
@@ -1513,6 +1514,31 @@ class CustomerLedgerScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Remitted batches are locked, so their sales can't be updated directly.
+/// Unlocks just the locked batches behind [sales], runs [action], then locks
+/// them again - even if [action] fails partway.
+Future<void> _withBatchesUnlocked(
+  BakeryRepository repo,
+  AppState appState,
+  List<Sale> sales,
+  Future<void> Function() action,
+) async {
+  final lockedBatchIds = <int>{
+    for (final sale in sales)
+      if (appState.batchById(sale.batchId)?.locked ?? false) sale.batchId,
+  };
+  try {
+    for (final batchId in lockedBatchIds) {
+      await repo.unlockBatch(batchId);
+    }
+    await action();
+  } finally {
+    for (final batchId in lockedBatchIds) {
+      await repo.lockBatch(batchId);
+    }
   }
 }
 
@@ -1697,12 +1723,18 @@ class _TransactionHistorySectionState
     );
     if (picked == null || !context.mounted) return;
     final repo = context.read<BakeryRepository>();
-    final ids = List<int>.from(_selected);
+    final appState = context.read<AppState>();
+    final selected = widget.sales
+        .where((s) => _selected.contains(s.id) && !s.paid)
+        .toList();
     await runGuarded(context, () async {
-      for (final id in ids) {
-        await repo.markSalePaid(id, picked.$1, paymentMethod: picked.$2);
-      }
+      await _withBatchesUnlocked(repo, appState, selected, () async {
+        for (final sale in selected) {
+          await repo.markSalePaid(sale.id, picked.$1, paymentMethod: picked.$2);
+        }
+      });
     });
+    if (!mounted) return;
     setState(() {
       _selectMode = false;
       _selected.clear();
