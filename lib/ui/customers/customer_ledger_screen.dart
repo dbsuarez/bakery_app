@@ -159,129 +159,139 @@ class CustomerLedgerScreen extends StatelessWidget {
         ),
     };
 
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(customer.name),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Transactions'),
-              Tab(text: 'Cash advances'),
-              Tab(text: 'Payments'),
-            ],
-          ),
-          actions: [
-            if (!customer.isPseudoCustomer)
-              IconButton(
-                icon: const Icon(Icons.redeem_outlined),
-                tooltip: 'Redeem points',
-                onPressed: () => _redeemPoints(
-                  context,
-                  appState,
-                  business,
-                  pointsByCategory,
-                ),
-              ),
-            IconButton(
-              icon: const Icon(Icons.qr_code_2),
-              tooltip: 'Show payment QR',
-              onPressed: () => showQrQuickView(context),
-            ),
-            IconButton(
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              tooltip: 'Share statement (PDF)',
-              onPressed: () => _shareStatement(context, appState, customer),
-            ),
-            PopupMenuButton<String>(
-              onSelected: (value) {
-                if (value == 'edit') _editCustomer(context, customer);
-                if (value == 'adjust') {
-                  _adjustPoints(context, customer);
-                }
-                if (value == 'merge') {
-                  _mergeCustomer(context, appState, customer);
-                }
-                if (value == 'markAllPaid') {
-                  _markAllPaid(context, appState);
-                }
-                if (value == 'portal') {
-                  showCustomerPortalLinkDialog(context, customer);
-                }
-              },
-              itemBuilder: (context) => [
-                if (!customer.isPseudoCustomer)
-                  const PopupMenuItem(
-                    value: 'portal',
-                    child: ListTile(
-                      leading: Icon(Icons.link),
-                      title: Text('Customer SOA link'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                if (!customer.isPseudoCustomer)
-                  const PopupMenuItem(
-                    value: 'markAllPaid',
-                    child: ListTile(
-                      leading: Icon(Icons.checklist),
-                      title: Text('Mark all paid'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                if (!customer.isPseudoCustomer)
-                  const PopupMenuItem(
-                    value: 'adjust',
-                    child: ListTile(
-                      leading: Icon(Icons.edit_note),
-                      title: Text('Adjust points'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                const PopupMenuItem(
-                  value: 'edit',
-                  child: ListTile(
-                    leading: Icon(Icons.edit),
-                    title: Text('Edit customer'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ),
-                if (!customer.isPseudoCustomer)
-                  const PopupMenuItem(
-                    value: 'merge',
-                    child: ListTile(
-                      leading: Icon(Icons.merge_type),
-                      title: Text('Merge into another customer'),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
+    return ChangeNotifierProvider(
+      create: (_) => _SaleSelection(),
+      child: DefaultTabController(
+        length: 3,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(customer.name),
+            bottom: const TabBar(
+              tabs: [
+                Tab(text: 'Transactions'),
+                Tab(text: 'Cash advances'),
+                Tab(text: 'Payments'),
               ],
             ),
-          ],
-        ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => SingleSaleScreen(initialCustomerId: customerId),
-            ),
+            actions: [
+              if (!customer.isPseudoCustomer)
+                IconButton(
+                  icon: const Icon(Icons.redeem_outlined),
+                  tooltip: 'Redeem points',
+                  onPressed: () => _redeemPoints(
+                    context,
+                    appState,
+                    business,
+                    pointsByCategory,
+                  ),
+                ),
+              IconButton(
+                icon: const Icon(Icons.qr_code_2),
+                tooltip: 'Show payment QR',
+                onPressed: () => showQrQuickView(context),
+              ),
+              IconButton(
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                tooltip: 'Share statement (PDF)',
+                onPressed: () => _shareStatement(context, appState, customer),
+              ),
+              PopupMenuButton<String>(
+                onSelected: (value) {
+                  if (value == 'edit') _editCustomer(context, customer);
+                  if (value == 'adjust') {
+                    _adjustPoints(context, customer);
+                  }
+                  if (value == 'merge') {
+                    _mergeCustomer(context, appState, customer);
+                  }
+                  if (value == 'markAllPaid') {
+                    _markAllPaid(context, appState);
+                  }
+                  if (value == 'portal') {
+                    showCustomerPortalLinkDialog(context, customer);
+                  }
+                },
+                itemBuilder: (context) => [
+                  if (!customer.isPseudoCustomer)
+                    const PopupMenuItem(
+                      value: 'portal',
+                      child: ListTile(
+                        leading: Icon(Icons.link),
+                        title: Text('Customer SOA link'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  if (!customer.isPseudoCustomer)
+                    const PopupMenuItem(
+                      value: 'markAllPaid',
+                      child: ListTile(
+                        leading: Icon(Icons.checklist),
+                        title: Text('Mark all paid'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  if (!customer.isPseudoCustomer)
+                    const PopupMenuItem(
+                      value: 'adjust',
+                      child: ListTile(
+                        leading: Icon(Icons.edit_note),
+                        title: Text('Adjust points'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: ListTile(
+                      leading: Icon(Icons.edit),
+                      title: Text('Edit customer'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  if (!customer.isPseudoCustomer)
+                    const PopupMenuItem(
+                      value: 'merge',
+                      child: ListTile(
+                        leading: Icon(Icons.merge_type),
+                        title: Text('Merge into another customer'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
-          icon: const Icon(Icons.point_of_sale),
-          label: const Text('Add transaction'),
-        ),
-        body: TabBarView(
-          children: [
-            _buildTransactionsTab(
-              context,
-              appState,
-              customer,
-              sales,
-              balance,
-              creditBalance,
-              business,
-              pointsByCategory,
-            ),
-            _CashAdvancesTab(customerId: customerId),
-            _PaymentHistoryTab(customerId: customerId),
-          ],
+          // Hidden while selecting so it can't cover the checkboxes' rows.
+          floatingActionButton: Builder(
+            builder: (context) => context.watch<_SaleSelection>().active
+                ? const SizedBox.shrink()
+                : FloatingActionButton.extended(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            SingleSaleScreen(initialCustomerId: customerId),
+                      ),
+                    ),
+                    icon: const Icon(Icons.point_of_sale),
+                    label: const Text('Add transaction'),
+                  ),
+          ),
+          bottomNavigationBar: _SelectionPayBar(customerId: customerId),
+          body: TabBarView(
+            children: [
+              _buildTransactionsTab(
+                context,
+                appState,
+                customer,
+                sales,
+                balance,
+                creditBalance,
+                business,
+                pointsByCategory,
+              ),
+              _CashAdvancesTab(customerId: customerId),
+              _PaymentHistoryTab(customerId: customerId),
+            ],
+          ),
         ),
       ),
     );
@@ -298,7 +308,7 @@ class CustomerLedgerScreen extends StatelessWidget {
     Map<ProductCategory, int> pointsByCategory,
   ) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
         Card(
           child: Padding(
@@ -1542,6 +1552,92 @@ Future<void> _withBatchesUnlocked(
   }
 }
 
+/// Which transactions are ticked in the history's select mode. Lives above
+/// the Scaffold so [_SelectionPayBar] can stay pinned while the list scrolls.
+class _SaleSelection extends ChangeNotifier {
+  bool active = false;
+  final ids = <int>{};
+
+  void toggleMode() {
+    active = !active;
+    ids.clear();
+    notifyListeners();
+  }
+
+  void set(int saleId, bool selected) {
+    selected ? ids.add(saleId) : ids.remove(saleId);
+    notifyListeners();
+  }
+
+  void clear() {
+    active = false;
+    ids.clear();
+    notifyListeners();
+  }
+}
+
+class _SelectionPayBar extends StatelessWidget {
+  final int customerId;
+  const _SelectionPayBar({required this.customerId});
+
+  @override
+  Widget build(BuildContext context) {
+    final selection = context.watch<_SaleSelection>();
+    final tabs = DefaultTabController.of(context);
+    return ListenableBuilder(
+      listenable: tabs,
+      builder: (context, _) {
+        // Only on the Transactions tab, where the checkboxes are.
+        if (tabs.index != 0 || !selection.active || selection.ids.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: FilledButton.icon(
+              icon: const Icon(Icons.checklist),
+              label: Text('Mark ${selection.ids.length} selected as paid'),
+              onPressed: () => _markSelectedPaid(context, selection),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _markSelectedPaid(
+    BuildContext context,
+    _SaleSelection selection,
+  ) async {
+    final picked = await pickPaymentDateAndMethod(
+      context,
+      helpText: 'Payment for ${selection.ids.length} selected transaction(s)',
+    );
+    if (picked == null || !context.mounted) return;
+    final repo = context.read<BakeryRepository>();
+    final appState = context.read<AppState>();
+    final selected = appState.sales
+        .where(
+          (s) =>
+              s.customerId == customerId &&
+              selection.ids.contains(s.id) &&
+              !s.isDeleted &&
+              !s.paid,
+        )
+        .toList();
+    await runGuarded(context, () async {
+      await _withBatchesUnlocked(repo, appState, selected, () async {
+        for (final sale in selected) {
+          await repo.markSalePaid(sale.id, picked.$1, paymentMethod: picked.$2);
+        }
+      });
+    });
+    // The bar may be gone by now (e.g. the list refreshed), but the
+    // selection outlives it.
+    if (context.mounted) selection.clear();
+  }
+}
+
 class _TransactionHistorySection extends StatefulWidget {
   final int customerId;
   final List<Sale> sales;
@@ -1563,12 +1659,10 @@ class _TransactionHistorySection extends StatefulWidget {
 
 class _TransactionHistorySectionState
     extends State<_TransactionHistorySection> {
-  bool _selectMode = false;
-  final _selected = <int>{};
-
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final selection = context.watch<_SaleSelection>();
     final sales = widget.sales;
     final selectableIds = sales
         .where((s) => s.saleType == SaleType.customerSale && !s.paid)
@@ -1589,12 +1683,9 @@ class _TransactionHistorySectionState
             ),
             if (selectableIds.isNotEmpty)
               OutlinedButton.icon(
-                onPressed: () => setState(() {
-                  _selectMode = !_selectMode;
-                  _selected.clear();
-                }),
-                icon: Icon(_selectMode ? Icons.close : Icons.checklist),
-                label: Text(_selectMode ? 'Cancel' : 'Select'),
+                onPressed: selection.toggleMode,
+                icon: Icon(selection.active ? Icons.close : Icons.checklist),
+                label: Text(selection.active ? 'Cancel' : 'Select'),
               ),
           ],
         ),
@@ -1619,16 +1710,10 @@ class _TransactionHistorySectionState
                   : sale.amount;
               final selectable = selectableIds.contains(sale.id);
               return ListTile(
-                leading: _selectMode && selectable
+                leading: selection.active && selectable
                     ? Checkbox(
-                        value: _selected.contains(sale.id),
-                        onChanged: (v) => setState(() {
-                          if (v == true) {
-                            _selected.add(sale.id);
-                          } else {
-                            _selected.remove(sale.id);
-                          }
-                        }),
+                        value: selection.ids.contains(sale.id),
+                        onChanged: (v) => selection.set(sale.id, v == true),
                       )
                     : ProductAvatar(imageUrl: product?.imageUrl),
                 title: Row(
@@ -1697,48 +1782,14 @@ class _TransactionHistorySectionState
                       ),
                   ],
                 ),
-                onLongPress: _selectMode
+                onLongPress: selection.active
                     ? null
                     : () => _showSaleActions(context, sale),
               );
             },
           ),
-        if (_selectMode && _selected.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: FilledButton.icon(
-              icon: const Icon(Icons.checklist),
-              label: Text('Mark ${_selected.length} selected as paid'),
-              onPressed: () => _markSelectedPaid(context),
-            ),
-          ),
       ],
     );
-  }
-
-  Future<void> _markSelectedPaid(BuildContext context) async {
-    final picked = await pickPaymentDateAndMethod(
-      context,
-      helpText: 'Payment for ${_selected.length} selected transaction(s)',
-    );
-    if (picked == null || !context.mounted) return;
-    final repo = context.read<BakeryRepository>();
-    final appState = context.read<AppState>();
-    final selected = widget.sales
-        .where((s) => _selected.contains(s.id) && !s.paid)
-        .toList();
-    await runGuarded(context, () async {
-      await _withBatchesUnlocked(repo, appState, selected, () async {
-        for (final sale in selected) {
-          await repo.markSalePaid(sale.id, picked.$1, paymentMethod: picked.$2);
-        }
-      });
-    });
-    if (!mounted) return;
-    setState(() {
-      _selectMode = false;
-      _selected.clear();
-    });
   }
 
   Future<void> _showSaleActions(BuildContext context, Sale sale) async {
@@ -2030,7 +2081,7 @@ class _CashAdvancesTab extends StatelessWidget {
           .map((a) => cashAdvanceRemainingAmount(a, state.cashAdvancePayments)),
     );
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
         Row(
           children: [
@@ -2364,7 +2415,7 @@ class _PaymentHistoryTab extends StatelessWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
         Text(
           '${payments.length + cashPayments.length} payment(s) · Total: ${_currency.format(total)}',
